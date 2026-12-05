@@ -175,7 +175,7 @@ function titleScreen() {
       <li>The room <b>blinks</b>. One thing has changed: moved, gone, new, recoloured, swapped or turned.</li>
       <li><b>Tap the change.</b> A wrong tap costs 3 seconds. Run out of time and you lose a heart.</li>
     </ol>
-    <p class="small">Later rooms are fuller, faster and subtler, with two or three changes at once.</p>
+    <p class="small title-extra">Later rooms are fuller, faster and subtler, with two or three changes at once.</p>
     <button class="btn primary" data-act="start">Start</button>
     ${best ? `<p class="small">Best: ${best.score.toLocaleString()} points (round ${best.round})</p>` : ''}
   `);
