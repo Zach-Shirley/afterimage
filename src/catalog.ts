@@ -201,7 +201,7 @@ export const KINDS: Kind[] = [
     draw: (c) => `<path d="M-31 -55 q31 5 62 0 q-4 27 0 53 q-31 -5 -62 0 q4 -26 0 -53z" fill="${c.F}"/>` },
   { id: 'round-pillow', name: 'round pillow', cats: ['pillow'], w: 58, h: 58, family: 'pillow', recolor: true, patterns: FABRIC,
     draw: (c) => `<circle cx="0" cy="-29" r="28" fill="${c.F}"/><circle cx="0" cy="-29" r="4" fill="${c.dk}"/><path d="M0 -33 v-21 M0 -25 v21 M-4 -29 h-21 M4 -29 h21" stroke="${c.dk}" stroke-width="1" stroke-opacity="0.6"/>` },
-  { id: 'tassel-pillow', name: 'tasselled pillow', cats: ['pillow'], w: 70, h: 58, family: 'pillow', recolor: true, patterns: FABRIC,
+  { id: 'tassel-pillow', name: 'tasseled pillow', cats: ['pillow'], w: 70, h: 58, family: 'pillow', recolor: true, patterns: FABRIC,
     draw: (c) => `<path d="M-29 -53 l-5 -4 M29 -53 l5 -4 M-29 -4 l-5 3 M29 -4 l5 3" stroke="${c.dk}" stroke-width="3"/><path d="M-29 -53 q29 5 58 0 q-4 24 0 49 q-29 -5 -58 0 q4 -24 0 -49z" fill="${c.F}"/>` },
   { id: 'lumbar-pillow', name: 'long pillow', cats: ['pillow'], w: 70, h: 40, family: 'pillow', recolor: true, patterns: FABRIC,
     draw: (c) => `<path d="M-35 -37 q35 5 70 0 q-4 17 0 35 q-35 -5 -70 0 q4 -17 0 -35z" fill="${c.F}"/>` },
@@ -221,7 +221,7 @@ export const KINDS: Kind[] = [
   { id: 'wall-plate', name: 'decorative plate', cats: ['wall'], w: 50, h: 50, family: 'wallart', recolor: true, patterns: CERAMIC,
     draw: (c) => `<circle cx="0" cy="-25" r="24" fill="#f6efe2"/><circle cx="0" cy="-25" r="17" fill="${c.F}"/><circle cx="0" cy="-25" r="7" fill="#f6efe2" stroke="none"/>` },
   // ---------- floor ----------
-  { id: 'floor-plant', name: 'tall plant', cats: ['tallfloor'], w: 74, h: 140, family: 'tall', recolor: true, patterns: CERAMIC, flip: true,
+  { id: 'floor-plant', name: 'tall plant', cats: ['tallfloor'], w: 74, h: 140, family: 'tall', recolor: true, patterns: CERAMIC,
     draw: (c) => `<g fill="${GREEN}" stroke="${GREEN_DK}"><path d="M0 -36 q-28 -26 -34 -70 q22 18 34 70z"/><path d="M2 -36 q10 -52 28 -86 q6 44 -28 86z"/><path d="M0 -36 q-8 -60 4 -104 q14 52 -4 104z"/><path d="M0 -36 q22 -18 36 -44 q-4 30 -36 44z"/></g><path d="${potPath(42, 36)}" fill="${c.F}"/>` },
   { id: 'guitar', name: 'guitar', cats: ['tallfloor'], w: 50, h: 146, family: 'tall', recolor: true, flip: true,
     draw: (c) => `<g transform="scale(0.91)"><g transform="rotate(8 0 0)"><rect x="-4" y="-156" width="8" height="90" fill="#6b4a34"/><rect x="-6" y="-160" width="12" height="16" rx="2" fill="#3a2a20"/><path d="M0 -76 q-22 0 -20 20 q2 10 -4 20 q-4 30 24 36 q28 -6 24 -36 q-6 -10 -4 -20 q2 -20 -20 -20z" fill="${c.F}"/><circle cx="0" cy="-42" r="7" fill="#2f2018"/><path d="M-8 -18 h16" stroke="#2f2018" stroke-width="3"/></g></g>` },
@@ -235,7 +235,7 @@ export const KINDS: Kind[] = [
     draw: (c) => `<g transform="scale(0.947 1)"><path d="M-36 -36 q36 -16 72 0 v30 q-36 12 -72 0z" fill="${c.F}"/><ellipse cx="0" cy="-37" rx="36" ry="9" fill="${c.lt}"/></g>` },
   { id: 'floor-books', name: 'pile of books', cats: ['floor'], w: 58, h: 54, family: 'floorsoft', recolor: true,
     draw: (c) => [0, 1, 2, 3, 4].map((i) => `<rect x="${-27 + (i % 2) * 3 - (i === 3 ? 2 : 0)}" y="${-11 * (i + 1)}" width="${52 - i * 2}" height="10" rx="1.5" fill="${i === 2 ? c.F : spine(c.v, 20 + i)}"/>`).join('') },
-  { id: 'slippers', name: 'pair of slippers', cats: ['floor'], w: 62, h: 18, family: 'floorsmall', recolor: true, flip: true,
+  { id: 'slippers', name: 'pair of slippers', cats: ['floor'], w: 62, h: 18, family: 'floorsmall', recolor: true,
     draw: (c) => `<path d="M-30 -2 q0 -12 14 -12 h12 q4 0 4 6 v6 q0 2 -4 2h-24 q-2 0 -2 -2z" fill="${c.F}"/><path d="M2 -2 q0 -14 14 -14 h12 q4 0 4 7 v7 q0 2 -4 2 h-24 q-2 0 -2 -2z" fill="${c.F}"/><path d="M-26 -8 h14 M6 -9 h14" stroke="${c.lt}" stroke-width="3"/>` },
 ];
 

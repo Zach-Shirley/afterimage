@@ -68,17 +68,18 @@ interface State {
   found: Set<Change>;
   peeks: number;
   perfect: boolean;
-  deadline: number;
-  pausedRemaining: number | null;
+  /** ms left to find the changes; counted frame by frame so a hidden tab pauses it */
+  remaining: number;
   lastTick: number;
   showing: 'before' | 'after';
+  newBest: boolean;
 }
 const audio = new AudioEngine(readMuted());
 let best: Best | null = loadBest(store);
 const S: State = {
   phase: 'title', round: 0, lives: START_LIVES, score: 0, streak: 0, diff: difficulty(1),
   before: { items: [], nextId: 1 }, after: { items: [], nextId: 1 }, changes: [], found: new Set(),
-  peeks: 0, perfect: true, deadline: 0, pausedRemaining: null, lastTick: 0, showing: 'before',
+  peeks: 0, perfect: true, remaining: 0, lastTick: 0, showing: 'before', newBest: false,
 };
 let token = 0; // bumps on every new game so stale timeouts do nothing
 
@@ -141,8 +142,16 @@ function overlayCard(html: string) {
   btn?.focus({ preventScroll: true });
 }
 
+/** On wide screens, put a result card on the side of the room away from the changes. */
+function dockCard(cs: Change[]) {
+  const ys = cs.flatMap((c) => c.targets.map((t) => t.y + t.h / 2));
+  const low = ys.filter((y) => y > 400).length > ys.length / 2;
+  overlay.classList.add('peekable');
+  overlay.classList.toggle('dock-top', low);
+}
+
 function hideOverlay() {
-  overlay.classList.remove('show');
+  overlay.classList.remove('show', 'peekable', 'dock-top');
   overlay.innerHTML = '';
 }
 
@@ -172,8 +181,8 @@ function titleScreen() {
     <p class="lede">A cozy room. A blink. Something is different.</p>
     <ol class="how">
       <li><b>Study</b> the room while the bar runs down.</li>
-      <li>The room <b>blinks</b>. One thing has changed: moved, gone, new, recoloured, swapped or turned.</li>
-      <li><b>Tap the change.</b> A wrong tap costs 3 seconds. Run out of time and you lose a heart.</li>
+      <li>The room <b>blinks</b>. One thing has changed: moved, gone, new, recolored, swapped or turned.</li>
+      <li><b>Tap the change.</b> A wrong tap costs 3 seconds. Run out of time and you lose one of three hearts.</li>
     </ol>
     <p class="small title-extra">Later rooms are fuller, faster and subtler, with two or three changes at once.</p>
     <button class="btn primary" data-act="start">Start</button>
@@ -188,6 +197,7 @@ function startGame() {
   S.lives = START_LIVES;
   S.score = 0;
   S.streak = 0;
+  S.newBest = false;
   hideOverlay();
   void nextRound();
 }
@@ -214,11 +224,15 @@ async function nextRound() {
   const n = S.changes.length;
   setStatus(`<b>Round ${S.round}.</b> Memorize the room${n > 1 ? ` — <b>${n} things</b> will change` : ''}.`);
 
-  const start = performance.now();
+  let studied = 0;
+  let last = performance.now();
   await new Promise<void>((resolve) => {
     const tick = () => {
       if (my !== token) return resolve();
-      const f = 1 - (performance.now() - start) / S.diff.viewMs;
+      const now = performance.now();
+      studied += frameTime(last, now);
+      last = now;
+      const f = 1 - studied / S.diff.viewMs;
       setTimer(f, 'view');
       if (f <= 0) return resolve();
       requestAnimationFrame(tick);
@@ -234,7 +248,8 @@ async function nextRound() {
 
 function beginFind() {
   S.phase = 'find';
-  S.deadline = performance.now() + S.diff.findMs;
+  S.remaining = S.diff.findMs;
+  lastFrame = performance.now();
   S.lastTick = Math.ceil(S.diff.findMs / 1000);
   peekBtn.disabled = false;
   updateFindStatus();
@@ -248,11 +263,20 @@ function updateFindStatus() {
 }
 
 function remaining(): number {
-  return S.pausedRemaining ?? Math.max(0, S.deadline - performance.now());
+  return Math.max(0, S.remaining);
+}
+
+let lastFrame = 0;
+/** Time one frame adds to a timer. Capped, so time away from the tab doesn't count. */
+function frameTime(from: number, to: number): number {
+  return Math.min(Math.max(0, to - from), 250);
 }
 
 function findLoop() {
   if (S.phase !== 'find' && S.phase !== 'peek') return;
+  const now = performance.now();
+  S.remaining -= frameTime(lastFrame, now);
+  lastFrame = now;
   const rem = remaining();
   setTimer(rem / S.diff.findMs, 'find');
   const secs = Math.ceil(rem / 1000);
@@ -306,11 +330,14 @@ function onTap(e: PointerEvent) {
     audio.found();
     if (S.found.size === S.changes.length) void roundWon();
     else updateFindStatus();
+  } else if (resolveTap(hit.p, [...S.found], S.after, tolerance)) {
+    // Already found: an extra tap there is not a wrong guess.
+    return;
   } else {
     markMiss(hit.p);
     audio.wrong();
     S.perfect = false;
-    S.deadline -= WRONG_TAP_PENALTY_MS;
+    S.remaining -= WRONG_TAP_PENALTY_MS;
     stage.classList.remove('shake');
     void stage.offsetWidth;
     stage.classList.add('shake');
@@ -324,7 +351,7 @@ function changeList(cs: Change[], cls = ''): string {
 }
 
 function label(t: ChangeType): string {
-  return { moved: 'Moved', removed: 'Gone', added: 'New', color: 'Colour', pattern: 'Pattern', swapped: 'Swapped', rotated: 'Turned' }[t];
+  return { moved: 'Moved', removed: 'Gone', added: 'New', color: 'Color', pattern: 'Pattern', swapped: 'Swapped', rotated: 'Turned' }[t];
 }
 
 async function roundWon() {
@@ -340,6 +367,7 @@ async function roundWon() {
     bonusLife = true;
   }
   audio.roundClear();
+  recordBest();
   drawHud();
   setTimer(rem / S.diff.findMs, 'idle');
   setStatus(`<b>+${res.total}</b> points`);
@@ -353,6 +381,7 @@ async function roundWon() {
     ${bonusLife ? `<p class="small heart-back">♥ A heart came back.</p>` : ''}
     <button class="btn primary" data-act="next">Next room</button>
   `);
+  dockCard(S.changes);
 }
 
 async function timeUp() {
@@ -376,7 +405,7 @@ async function timeUp() {
       <button class="btn primary" data-act="${over ? 'over' : 'next'}">${over ? 'See score' : 'Next room'}</button>
     </div>
   `);
-  overlay.classList.add('peekable');
+  dockCard(missed);
 }
 
 function toggleCompare(btn: HTMLButtonElement) {
@@ -385,12 +414,20 @@ function toggleCompare(btn: HTMLButtonElement) {
   btn.textContent = toBefore ? 'Show after' : 'Show before';
 }
 
+/** Saved after every cleared room, so closing the tab mid-run keeps the score. */
+function recordBest() {
+  if (!isNewBest(S.score, best)) return;
+  best = { score: S.score, round: S.round };
+  saveBest(store, best);
+  S.newBest = true;
+}
+
 function gameOver() {
   S.phase = 'over';
   audio.gameOver();
-  const newBest = isNewBest(S.score, best);
-  if (newBest) {
-    best = { score: S.score, round: S.round };
+  const newBest = S.newBest;
+  if (newBest && best) {
+    best.round = S.round;
     saveBest(store, best);
   }
   drawHud();
@@ -411,10 +448,9 @@ overlay.addEventListener('click', (e) => {
   const act = btn.dataset.act;
   if (act === 'start') startGame();
   else if (act === 'next') {
-    overlay.classList.remove('peekable');
     void nextRound();
   } else if (act === 'over') {
-    overlay.classList.remove('peekable');
+    hideOverlay();
     gameOver();
   } else if (act === 'compare') toggleCompare(btn);
 });
@@ -437,19 +473,12 @@ muteBtn.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'm' || e.key === 'M') muteBtn.click();
+  if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.repeat) muteBtn.click();
 });
 
 document.addEventListener('visibilitychange', () => {
   const hidden = document.hidden;
   audio.suspend(hidden);
-  if (S.phase === 'find' || S.phase === 'peek') {
-    if (hidden) S.pausedRemaining = Math.max(0, S.deadline - performance.now());
-    else if (S.pausedRemaining !== null) {
-      S.deadline = performance.now() + S.pausedRemaining;
-      S.pausedRemaining = null;
-    }
-  }
 });
 
 // Expose read-only state for automated browser checks.

@@ -69,17 +69,17 @@ export function ambienceFor(round: number): Ambience {
     { sky: ['#a9d6ee', '#e3f1f7'], dark: 0 },
     { sky: ['#9fc9e6', '#f6e3c0'], dark: 0.05 },
     { sky: ['#f2b179', '#f9dcae'], dark: 0.12 },
-    { sky: ['#8a6fa8', '#efa58a'], dark: 0.25 },
-    { sky: ['#2f3a64', '#6a5b8e'], dark: 0.42 },
-    { sky: ['#1b2343', '#2f3a64'], dark: 0.5 },
-    { sky: ['#5a6fa0', '#f2c7a6'], dark: 0.2 },
+    { sky: ['#8a6fa8', '#efa58a'], dark: 0.16 },
+    { sky: ['#2f3a64', '#6a5b8e'], dark: 0.24 },
+    { sky: ['#1b2343', '#2f3a64'], dark: 0.28 },
+    { sky: ['#5a6fa0', '#f2c7a6'], dark: 0.12 },
   ];
   return phases[Math.floor((Math.max(1, round) - 1) / 3) % phases.length];
 }
 
 /** Furniture, walls and floor. Static within a round. */
 export function renderRoom(amb: Ambience): string {
-  const stars = amb.dark > 0.35
+  const stars = amb.dark > 0.2
     ? [[470, 100], [520, 130], [610, 95], [660, 150], [560, 180], [490, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#fff8dc"/>`).join('') + `<circle cx="640" cy="120" r="12" fill="#fbf1cf"/><circle cx="646" cy="116" r="11" fill="${amb.sky[0]}"/>`
     : `<g fill="#ffffff" fill-opacity="0.75"><ellipse cx="500" cy="140" rx="34" ry="10"/><ellipse cx="520" cy="132" rx="20" ry="10"/><ellipse cx="640" cy="200" rx="26" ry="8"/></g>`;
   const planks = Array.from({ length: 7 }, (_, i) => `<path d="M0 ${590 + i * 34} H1000" stroke="#94643f" stroke-width="1.4" opacity="0.5"/>`).join('') +

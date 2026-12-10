@@ -52,6 +52,9 @@ export function anchorDistance(a: Slot, b: Slot): number {
 }
 
 const patternWord = (p: string) => (p === 'solid' ? 'plain' : p);
+/** "a mug", "an alarm clock", "an hourglass" */
+export const withArticle = (name: string) => `${/^([aeio]|hour)/i.test(name) ? 'an' : 'a'} ${name}`;
+const artPhrase = (p: string) => ({ mountains: 'mountains', sunset: 'a sunset', sea: 'the sea', shapes: 'shapes', botanical: 'a leafy sprig' })[p] ?? p;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 function unionBox(a: Box, b: Box): Box {
@@ -123,7 +126,7 @@ const makers: Record<ChangeType, Maker> = {
     scene.items.push(it);
     ctx.touchedItems.add(it.id);
     ctx.touchedSlots.add(slot.id);
-    return { type: 'added', before: null, after: it, targets: [itemBox(it)], description: `A ${kind.name} appeared ${slotPlace(slot)}.` };
+    return { type: 'added', before: null, after: it, targets: [itemBox(it)], description: `${cap(withArticle(kind.name))} appeared ${slotPlace(slot)}.` };
   },
 
   color(ctx) {
@@ -154,7 +157,7 @@ const makers: Record<ChangeType, Maker> = {
     ctx.touchedItems.add(it.id);
     ctx.touchedSlots.add(it.slot);
     const description = k.art
-      ? `The ${k.name} now shows ${next.pattern === 'shapes' ? 'shapes' : `a ${next.pattern}`} instead of ${it.pattern === 'shapes' ? 'shapes' : `a ${it.pattern}`}.`
+      ? `The ${k.name} now shows ${artPhrase(next.pattern)} instead of ${artPhrase(it.pattern)}.`
       : `The ${k.name} went from ${patternWord(it.pattern)} to ${patternWord(next.pattern)}.`;
     return { type: 'pattern', before: it, after: next, targets: [itemBox(it)], description };
   },
@@ -178,7 +181,7 @@ const makers: Record<ChangeType, Maker> = {
     replaceItem(scene, it.id, next);
     ctx.touchedItems.add(it.id).add(next.id);
     ctx.touchedSlots.add(it.slot);
-    return { type: 'swapped', before: it, after: next, targets: [unionBox(itemBox(it), itemBox(next))], description: `The ${k.name} became a ${nk.name}.` };
+    return { type: 'swapped', before: it, after: next, targets: [unionBox(itemBox(it), itemBox(next))], description: `The ${k.name} became ${withArticle(nk.name)}.` };
   },
 
   rotated(ctx) {

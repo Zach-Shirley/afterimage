@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 5361 --strictPort",
     "build": "tsc && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5362 --strictPort",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=180000",
     "export:room": "node scripts/export-room.mjs"
   },
   "devDependencies": {

@@ -89,7 +89,8 @@ export function generateScene(rng: Rng, count: number, closed: readonly Surface[
   const scene: Scene = { items: [], nextId: 1, ...(closed.length ? { closed: [...closed] } : {}) };
   // Bias: a couple of pillows, a wall piece, a lamp spot and a tall floor spot come first.
   // With only a handful of items early on, this keeps them in the obvious places.
-  const order = open.map((s) => ({ s, p: priority(s, rng) }))
+  const first = firstSlots(rng);
+  const order = open.map((s) => ({ s, p: first.includes(s.id) ? 2 : rng.next() }))
     .sort((a, b) => b.p - a.p)
     .map((o) => o.s);
   const counts = new Map<string, number>();
@@ -104,10 +105,14 @@ export function generateScene(rng: Rng, count: number, closed: readonly Surface[
   return scene;
 }
 
-function priority(s: Slot, rng: Rng): number {
-  if (s.id === 'couch-2' || s.id === 'couch-3' || s.id === 'wall-r1') return 2;
-  if (s.id === 'side-1' || s.id === 'floor-tall-l') return 1.5;
-  return rng.next();
+/** The spots filled first: same kinds of place every round, but not the very same slots. */
+function firstSlots(rng: Rng): string[] {
+  return [
+    ...rng.shuffle(['couch-1', 'couch-2', 'couch-3', 'couch-4']).slice(0, 2),
+    rng.pick(['wall-left', 'wall-r1', 'wall-r2']),
+    rng.pick(['side-1', 'table-2', 'table-4']),
+    rng.pick(['floor-tall-l', 'floor-tall-r']),
+  ];
 }
 
 /** Throws if the scene breaks a room rule. Used by tests and as a dev assertion. */
