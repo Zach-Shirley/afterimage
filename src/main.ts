@@ -142,16 +142,51 @@ function overlayCard(html: string) {
   btn?.focus({ preventScroll: true });
 }
 
-/** On wide screens, put a result card on the side of the room away from the changes. */
+/** Layouts where CSS already puts the card clear of the room. */
+const cardHasOwnSpace = matchMedia('(orientation: portrait) and (max-width: 1000px), (orientation: landscape) and (max-height: 500px)');
+let docked: Change[] = [];
+
+/**
+ * Keep a result card off the changes it describes: beside the room if there is space,
+ * otherwise in whichever spot over the room hides the least of them.
+ */
 function dockCard(cs: Change[]) {
-  const ys = cs.flatMap((c) => c.targets.map((t) => t.y + t.h / 2));
-  const low = ys.filter((y) => y > 400).length > ys.length / 2;
+  docked = cs;
   overlay.classList.add('peekable');
-  overlay.classList.toggle('dock-top', low);
+  const card = overlay.querySelector<HTMLElement>('.card');
+  const ctm = svg.getScreenCTM();
+  if (!card || !ctm) return;
+  card.removeAttribute('style');
+  overlay.classList.toggle('placed', !cardHasOwnSpace.matches);
+  if (cardHasOwnSpace.matches) return;
+
+  const room = stage.getBoundingClientRect();
+  const gap = 14;
+  const beside = innerWidth - room.right - gap * 2;
+  card.style.width = `${beside >= 230 ? Math.min(beside, 340) : Math.min(320, room.width - gap * 2)}px`;
+  card.style.maxHeight = `${innerHeight - gap * 2}px`;
+  const w = card.offsetWidth, h = card.offsetHeight;
+  let [x, y] = [room.right + gap, room.top + (room.height - h) / 2];
+  if (beside < 230) {
+    const rings = cs.flatMap((c) => c.targets).map((t) => ({
+      x: ctm.a * (t.x - 12) + ctm.e, y: ctm.d * (t.y - 12) + ctm.f, w: ctm.a * (t.w + 24), h: ctm.d * (t.h + 24),
+    }));
+    const xs = [room.left + (room.width - w) / 2, room.left + gap, room.right - w - gap];
+    const ys = [room.top + gap, room.bottom - h - gap, room.top + (room.height - h) / 2];
+    let least = Infinity;
+    for (const cy of ys) for (const cx of xs) {
+      const hidden = rings.reduce((sum, r) => sum
+        + Math.max(0, Math.min(cx + w, r.x + r.w) - Math.max(cx, r.x))
+        * Math.max(0, Math.min(cy + h, r.y + r.h) - Math.max(cy, r.y)), 0);
+      if (hidden < least) [least, x, y] = [hidden, cx, cy];
+    }
+  }
+  card.style.left = `${x}px`;
+  card.style.top = `${Math.max(gap, Math.min(y, innerHeight - h - gap))}px`;
 }
 
 function hideOverlay() {
-  overlay.classList.remove('show', 'peekable', 'dock-top');
+  overlay.classList.remove('show', 'peekable', 'placed');
   overlay.innerHTML = '';
 }
 
@@ -322,6 +357,8 @@ function onTap(e: PointerEvent) {
   if (!hit) return;
   // ~22 CSS px of forgiveness, whatever the screen size.
   const tolerance = 22 / hit.scale;
+  // Tall screens show extra wall and floor around the room; taps there aren't guesses.
+  if (hit.p.y < -tolerance || hit.p.y > 800 + tolerance) return;
   const pending = S.changes.filter((c) => !S.found.has(c));
   const c = resolveTap(hit.p, pending, S.after, tolerance);
   if (c) {
@@ -393,7 +430,7 @@ async function timeUp() {
   drawHud();
   setTimer(0, 'idle');
   const missed = S.changes.filter((c) => !S.found.has(c));
-  gMarks.insertAdjacentHTML('beforeend', missed.flatMap((c) => c.targets.map((t) => ringFor(t, 'ring missed'))).join(''));
+  gMarks.insertAdjacentHTML('beforeend', missed.flatMap((c) => c.targets.map((t) => ringFor(t, 'ring halo') + ringFor(t, 'ring missed'))).join(''));
   setStatus('Time! Here is what you missed.');
   await wait(900);
   const over = S.lives <= 0;
@@ -504,6 +541,8 @@ function gallery() {
     return `<g transform="translate(${cx} ${cy}) scale(${sc.toFixed(2)})" stroke="#4a3426" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${defs ? `<defs>${defs}</defs>` : ''}${k.draw(ctx)}</g><text x="${cx}" y="${cy + 14}" font-size="9" text-anchor="middle" fill="#4a3426">${k.id}</text>`;
   }).join('');
 }
+
+addEventListener('resize', () => overlay.classList.contains('peekable') && dockCard(docked));
 
 drawMute();
 if (params.has('gallery')) gallery();

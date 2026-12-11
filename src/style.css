@@ -116,6 +116,8 @@ html, body {
 /* marks */
 .ring { fill: none; stroke-width: 5; }
 .ring.found { stroke: var(--good); filter: drop-shadow(0 0 6px #f2c46baa); animation: pop 0.35s ease-out; }
+/* a light line under the red dashes, so they show on the rug and bookcase */
+.ring.halo { stroke: #fff4dc; stroke-width: 9; animation: pop 0.35s ease-out; }
 .ring.missed { stroke: var(--bad); stroke-dasharray: 12 8; animation: pop 0.35s ease-out, pulse 1.2s ease-in-out infinite 0.35s; }
 @keyframes pop { from { transform-box: fill-box; transform-origin: center; transform: scale(1.4); opacity: 0; } }
 @keyframes pulse { 50% { opacity: 0.45; } }
@@ -136,7 +138,9 @@ html, body {
 }
 .overlay.show { display: flex; }
 .overlay.peekable { background: transparent; backdrop-filter: none; align-items: flex-end; pointer-events: none; }
-.overlay.peekable.dock-top { align-items: flex-start; }
+/* placed: main.ts positions the card so it doesn't hide the changes */
+.overlay.placed { position: fixed; inset: 0; padding: 0; }
+.overlay.placed .card { position: absolute; }
 .overlay.peekable .card { pointer-events: auto; max-height: 50%; padding: 12px 20px; }
 .overlay.peekable h2 { margin: 0; font-size: 20px; }
 .overlay.peekable .changes { margin: 4px 0; }
@@ -207,7 +211,7 @@ html, body {
 .status b { color: var(--ink); }
 .bar .btn { margin: 0; padding: 9px 18px; font-size: 15px; }
 
-@media (max-width: 600px) {
+@media (max-width: 1000px) and (orientation: portrait) {
   :root { --stage-w: calc(100vw - 12px); }
   #app { gap: 8px; padding-left: 6px; padding-right: 6px; }
   .hud, .bar { padding: 0 8px; }
@@ -216,7 +220,8 @@ html, body {
   .stat b { font-size: 16px; }
   .stat.best { display: none; }
   .lives svg { width: 16px; height: 15px; }
-  .stage { border-radius: 16px; }
+  /* Use the height too: extra wall above and floor below, with space left for cards. */
+  .stage { border-radius: 16px; aspect-ratio: auto; height: clamp(var(--stage-w) * 0.8, 100dvh - 330px, var(--stage-w) * 1.42); }
   /* Room at the top, cards below it: nothing covers the room. */
   .stage-wrap { flex: none; align-items: flex-start; }
   .card { padding: 14px 16px; border-radius: 16px; background: #24181c; }
@@ -228,22 +233,30 @@ html, body {
   /* On phones the card would cover the small room, so it sits below it. */
   .overlay { position: fixed; top: auto; bottom: 0; left: 0; right: 0; inset: auto 0 0 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: transparent; backdrop-filter: none; }
   .overlay.show { display: block; }
-  .overlay.peekable .card { max-height: none; }
-  .overlay.peekable .card { max-height: 50dvh; }
-  .card { max-height: 56dvh; }
+  .card { max-height: 56dvh; margin: 0 auto; }
+  .overlay.peekable .card { max-height: 56dvh; }
 }
 
 /* Phones: the disabled peek button would peek out above the bottom card. */
-@media (max-width: 600px) {
+@media (max-width: 1000px) and (orientation: portrait) {
   #peek:disabled { visibility: hidden; }
 }
+/* Tall phones: a big Look again button in thumb reach. */
+@media (max-width: 600px) and (min-height: 740px) and (orientation: portrait) {
+  .bar-row { flex-wrap: wrap; }
+  .status { flex-basis: 100%; text-align: center; font-size: 18px; }
+  .bar .btn { width: 100%; padding: 13px; }
+}
 /* Short phones (e.g. 360x640): trim the title card so Start stays on screen. */
-@media (max-width: 600px) and (max-height: 700px) {
+@media (max-width: 600px) and (max-height: 700px) and (orientation: portrait) {
   .title-extra, .lede { display: none; }
   .card h1 { font-size: 26px; }
   .how { margin: 8px 0; font-size: 13px; line-height: 1.35; }
   .card { max-height: 62dvh; }
 }
+
+/* Too short to show the whole ceiling lamp: leave it out. */
+@media (max-height: 739px) { .pendant { display: none; } }
 
 /* Phone on its side: room on the left, everything else in a column on the right. */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -252,6 +265,7 @@ html, body {
   .stage-wrap { grid-column: 1; grid-row: 1 / 3; }
   .hud { grid-column: 2; grid-row: 1; flex-wrap: wrap; }
   .stats { order: 3; margin-left: 0; width: 100%; }
+  .stat.best { display: none; }
   .icon-btn { margin-left: auto; }
   .bar { grid-column: 2; grid-row: 2; align-self: end; }
   .bar-row { flex-wrap: wrap; }
@@ -262,8 +276,16 @@ html, body {
   .title-extra { display: none; }
   .btn { padding: 8px 20px; }
   /* result cards use the free right-hand column */
-  .overlay.peekable, .overlay.peekable.dock-top { position: fixed; inset: 0 0 0 auto; width: calc(100vw - var(--stage-w) - 24px); align-items: flex-end; padding: 8px; }
-  .overlay.peekable .card { max-height: 100%; }
+  .overlay.peekable { position: fixed; inset: 0 0 0 auto; width: calc(100vw - var(--stage-w) - 24px); align-items: flex-end; padding: 8px; }
+  .overlay.peekable .card { max-height: 100%; padding: 8px 12px; }
+  .overlay.peekable h2 { font-size: 17px; }
+  .overlay.peekable .changes { font-size: 13px; line-height: 1.25; }
+  .overlay.peekable .changes li { display: block; margin: 4px 0; }
+  .overlay.peekable .tag { font-size: 9px; padding: 1px 6px; margin-right: 6px; }
+  .overlay.peekable .points { font-size: 19px; }
+  .overlay.peekable .points small, .overlay.peekable .small { font-size: 11px; margin: 2px 0; }
+  .overlay.peekable .card > .btn, .overlay.peekable .card > .row { position: sticky; bottom: 0; }
+  .overlay.peekable .row .btn { padding: 8px 12px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

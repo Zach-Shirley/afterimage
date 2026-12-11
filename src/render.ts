@@ -82,9 +82,9 @@ export function renderRoom(amb: Ambience): string {
   const stars = amb.dark > 0.2
     ? [[470, 100], [520, 130], [610, 95], [660, 150], [560, 180], [490, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#fff8dc"/>`).join('') + `<circle cx="640" cy="120" r="12" fill="#fbf1cf"/><circle cx="646" cy="116" r="11" fill="${amb.sky[0]}"/>`
     : `<g fill="#ffffff" fill-opacity="0.75"><ellipse cx="500" cy="140" rx="34" ry="10"/><ellipse cx="520" cy="132" rx="20" ry="10"/><ellipse cx="640" cy="200" rx="26" ry="8"/></g>`;
-  const planks = Array.from({ length: 7 }, (_, i) => `<path d="M0 ${590 + i * 34} H1000" stroke="#94643f" stroke-width="1.4" opacity="0.5"/>`).join('') +
-    Array.from({ length: 16 }, (_, i) => { const row = i % 7; const x = (i * 197) % 1000; return `<path d="M${x} ${572 + row * 34} v34" stroke="#94643f" stroke-width="1.2" opacity="0.5"/>`; }).join('');
-  const wallStripes = Array.from({ length: 25 }, (_, i) => `<rect x="${i * 40 + 18}" y="0" width="4" height="548" fill="#e9d6b8" opacity="0.55"/>`).join('');
+  const planks = Array.from({ length: 30 }, (_, i) => `<path d="M0 ${590 + i * 34} H1000" stroke="#94643f" stroke-width="1.4" opacity="0.5"/>`).join('') +
+    Array.from({ length: 60 }, (_, i) => { const row = i < 16 ? i % 7 : 7 + (i % 22); const x = (i * 197) % 1000; return `<path d="M${x} ${572 + row * 34} v34" stroke="#94643f" stroke-width="1.2" opacity="0.5"/>`; }).join('');
+  const wallStripes = Array.from({ length: 25 }, (_, i) => `<rect x="${i * 40 + 18}" y="-800" width="4" height="1348" fill="#e9d6b8" opacity="0.55"/>`).join('');
   const shelfBoards = [180, 290, 400, 510].map((y) => `<rect x="36" y="${y}" width="252" height="10" fill="#9a6a45" stroke="${INK}" stroke-width="1.5"/>`).join('');
   return `
 <defs>
@@ -92,10 +92,17 @@ export function renderRoom(amb: Ambience): string {
   <radialGradient id="lampglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
   <pattern id="rugpat" patternUnits="userSpaceOnUse" width="40" height="20"><rect width="40" height="20" fill="#c9785a"/><path d="M0 10 l10 -7 l10 7 l10 -7 l10 7" fill="none" stroke="#f0d9b5" stroke-width="2"/></pattern>
 </defs>
-<rect width="1000" height="560" fill="#f2e2c8"/>
+<!-- wall, ceiling and floor carry on past the 1000x800 frame: tall phones show them -->
+<rect y="-800" width="1000" height="1360" fill="#f2e2c8"/>
 ${wallStripes}
+<rect y="-800" width="1000" height="600" fill="#e6d4b6"/>
+<rect y="-212" width="1000" height="22" fill="#f7ecd8" stroke="${INK}" stroke-width="1.5"/>
+<rect y="-190" width="1000" height="9" fill="#e2c9a4" stroke="${INK}" stroke-width="1.2"/>
+<g class="pendant"><path d="M566 -190 V-104" stroke="${INK}" stroke-width="3"/>
+<path d="M552 -104 h28 q8 0 14 12 l36 58 q-64 16 -128 0 l36 -58 q6 -12 14 -12z" fill="#c55f45" stroke="${INK}" stroke-width="1.5"/>
+<path d="M512 -46 q54 14 108 0" fill="none" stroke="#f0d9b5" stroke-width="3"/></g>
 <rect y="546" width="1000" height="16" fill="#e2c9a4" stroke="${INK}" stroke-width="1.2"/>
-<rect y="562" width="1000" height="238" fill="#b98457"/>
+<rect y="562" width="1000" height="1038" fill="#b98457"/>
 ${planks}
 <!-- window -->
 <rect x="428" y="68" width="276" height="264" rx="4" fill="#f5eee0" stroke="${INK}" stroke-width="2"/>
@@ -149,5 +156,5 @@ export function renderLighting(amb: Ambience, scene: Scene): string {
       return `<circle cx="${s.x}" cy="${s.y - kh(k) * 0.75}" r="${r}" fill="url(#lampglow)"/>`;
     })
     .join('');
-  return `<rect width="1000" height="800" fill="#1a1030" opacity="${amb.dark}" pointer-events="none"/>${halos}`;
+  return `<rect y="-800" width="1000" height="2400" fill="#1a1030" opacity="${amb.dark}" pointer-events="none"/>${halos}`;
 }
