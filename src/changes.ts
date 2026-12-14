@@ -14,6 +14,8 @@ export interface Change {
   /** where a tap counts: old and/or new position */
   targets: Box[];
   description: string;
+  /** the second item of a trade: before and after */
+  partner?: { before: Item; after: Item };
 }
 
 /**
@@ -28,12 +30,17 @@ export const COLOR_SHARE: Record<string, number> = {
   bonsai: 0.3, 'floor-plant': 0.22, 'branch-vase': 0.3, guitar: 0.5, 'table-lamp': 0.45,
   'floor-lamp': 0.3, mirror: 0.45, 'wall-clock': 0.5, 'wall-plate': 0.5, 'alarm-clock': 0.7,
   'keepsake-box': 0.9, camera: 0.6, teacup: 0.7, mug: 0.8,
+  'storage-jar': 0.3, 'oil-bottle': 0.3, 'utensil-crock': 0.55, ladle: 0.2, whisk: 0.2, spatula: 0.25,
+  perfume: 0.6, teddy: 0.85, bunny: 0.8,
 };
 /** Share of the box a pattern or artwork covers. */
+/** How much a resized item changes size: 0.68× or 1/0.68× early, 0.78× late. */
+export const resizeFactor = (d: number) => 0.68 + 0.1 * d;
+
 const PATTERN_SHARE: Record<string, number> = {
   'photo-frame': 0.6, 'landscape-frame': 0.7, 'portrait-frame': 0.7, 'small-frame': 0.65,
   fern: 0.35, succulent: 0.5, 'floor-plant': 0.22, 'branch-vase': 0.3, 'table-lamp': 0.45, 'floor-lamp': 0.3,
-  'wall-plate': 0.5, teacup: 0.7, mug: 0.8, 'pencil-cup': 0.7,
+  'wall-plate': 0.5, teacup: 0.7, mug: 0.8, 'pencil-cup': 0.7, 'utensil-crock': 0.55,
 };
 
 /** Patterns read less clearly than colour or shape, so they need bigger items. */
@@ -206,6 +213,54 @@ const makers: Record<ChangeType, Maker> = {
     ctx.touchedSlots.add(it.slot);
     return { type: 'rotated', before: it, after: next, targets: [itemBox(it)], description };
   },
+
+  traded(ctx) {
+    const { rng, diff, scene } = ctx;
+    const ok = candidates(ctx, (_it, k) => area(k) >= diff.minArea);
+    const pairs: [Item, Item][] = [];
+    for (const a of ok) for (const b of ok) {
+      if (a.id >= b.id || a.kind === b.kind) continue;
+      const ka = kindById(a.kind), kb = kindById(b.kind);
+      const sa = slotById(a.slot), sb = slotById(b.slot);
+      // Look different enough to tell apart, far enough apart to notice, and fit each other's spot.
+      if (ka.family === kb.family && a.color === b.color) continue;
+      if (anchorDistance(sa, sb) < diff.minMove) continue;
+      if (fits(ka, sb, a.size) && fits(kb, sa, b.size)) pairs.push([a, b]);
+    }
+    if (!pairs.length) return null;
+    const [a, b] = rng.pick(pairs);
+    const a2: Item = { ...a, slot: b.slot, rot: 0 }, b2: Item = { ...b, slot: a.slot, rot: 0 };
+    replaceItem(scene, a.id, a2);
+    replaceItem(scene, b.id, b2);
+    ctx.touchedItems.add(a.id).add(b.id);
+    ctx.touchedSlots.add(a.slot).add(b.slot);
+    return {
+      type: 'traded', before: a, after: a2, partner: { before: b, after: b2 }, targets: [itemBox(a2), itemBox(b2)],
+      description: `The ${kindById(a.kind).name} and the ${kindById(b.kind).name} traded places.`,
+    };
+  },
+
+  resized(ctx) {
+    const { rng, diff } = ctx;
+    const f = resizeFactor(diff.d);
+    const sizes = (it: Item, k: Kind) => {
+      const s = slotById(it.slot);
+      const out: number[] = [];
+      if (area(k) * f * f >= diff.minArea) out.push(f);
+      if (fits(k, s, 1 / f) && area(k) >= diff.minArea) out.push(1 / f);
+      return out;
+    };
+    const opts = candidates(ctx, (it, k) => (it.size ?? 1) === 1 && sizes(it, k).length > 0);
+    if (!opts.length) return null;
+    const it = rng.pick(opts);
+    const k = kindById(it.kind);
+    const size = +rng.pick(sizes(it, k)).toFixed(3);
+    const next: Item = { ...it, size };
+    replaceItem(ctx.scene, it.id, next);
+    ctx.touchedItems.add(it.id);
+    ctx.touchedSlots.add(it.slot);
+    return { type: 'resized', before: it, after: next, targets: [unionBox(itemBox(it), itemBox(next))], description: `The ${k.name} ${size > 1 ? 'got bigger' : 'shrank'}.` };
+  },
 };
 
 /**
@@ -268,6 +323,20 @@ export function checkVisible(c: Change, diff: Difficulty): Visibility {
       const tilted = Math.abs(c.before.rot - c.after.rot) >= 8;
       if (!flipped && !tilted) return fail('no visible rotation');
       return area(k) >= diff.minArea ? { ok: true } : fail('too small');
+    }
+    case 'traded': {
+      if (!c.before || !c.after || !c.partner) return fail('trade needs two items');
+      if (c.before.slot !== c.partner.after.slot || c.after.slot !== c.partner.before.slot) return fail('not a trade');
+      const kb = kindById(c.partner.before.kind);
+      if (area(k) < diff.minArea || area(kb) < diff.minArea) return fail('too small');
+      if (anchorDistance(slotById(c.before.slot), slotById(c.after.slot)) < diff.minMove) return fail('too close');
+      return { ok: true };
+    }
+    case 'resized': {
+      if (!c.before || !c.after) return fail('resized needs both');
+      const r = (c.after.size ?? 1) / (c.before.size ?? 1);
+      if (r > 0.8 && r < 1.25) return fail(`size changed only ${r.toFixed(2)}×`);
+      return area(k) * Math.min(1, r) ** 2 >= diff.minArea ? { ok: true } : fail('too small');
     }
   }
 }

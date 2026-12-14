@@ -22,6 +22,7 @@ function changeItemIds(c: Change): Set<number> {
   const s = new Set<number>();
   if (c.before) s.add(c.before.id);
   if (c.after) s.add(c.after.id);
+  if (c.partner) s.add(c.partner.before.id);
   return s;
 }
 

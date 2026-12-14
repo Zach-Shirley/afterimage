@@ -1,6 +1,7 @@
 import { ITEM_SCALE, kh, kindById, kw, type DrawCtx } from './catalog';
 import { hex, luminance, shade } from './palette';
-import { slotById } from './layout';
+import { slotById, type RoomId } from './layout';
+import { renderBedroom, renderKitchen } from './room-art';
 import type { Item, Scene } from './room';
 
 const INK = '#4a3426';
@@ -40,13 +41,14 @@ export function renderItem(item: Item): string {
   const k = kindById(item.kind);
   const s = slotById(item.slot);
   const { ctx, defs } = drawCtx(item);
-  const h = kh(k);
+  const z = item.size ?? 1;
+  const h = kh(k) * z;
   const pivotY = s.hanging ? -h : 0;
   const rot = item.rot ? ` rotate(${item.rot} 0 ${pivotY})` : '';
   const flip = item.flip ? ' scale(-1 1)' : '';
   const nail = s.hanging ? `<path d="M-10 ${-h} l10 -10 l10 10" fill="none" stroke="#8a7560" stroke-width="1"/><circle cx="0" cy="${-h - 10}" r="1.8" fill="#6a5a4a" stroke="none"/>` : '';
-  const shadow = s.hanging ? '' : `<ellipse cx="0" cy="0" rx="${(kw(k) * 0.45).toFixed(1)}" ry="3" fill="#2a1a10" fill-opacity="0.16" stroke="none"/>`;
-  return `<g class="it" data-id="${item.id}" transform="translate(${s.x} ${s.y})" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${defs ? `<defs>${defs}</defs>` : ''}${shadow}<g${rot ? ` transform="${rot.trim()}"` : ''}>${nail}<g transform="scale(${ITEM_SCALE})${flip}">${k.draw(ctx)}</g></g></g>`;
+  const shadow = s.hanging ? '' : `<ellipse cx="0" cy="0" rx="${(kw(k) * z * 0.45).toFixed(1)}" ry="3" fill="#2a1a10" fill-opacity="0.16" stroke="none"/>`;
+  return `<g class="it" data-id="${item.id}" transform="translate(${s.x} ${s.y})" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${defs ? `<defs>${defs}</defs>` : ''}${shadow}<g${rot ? ` transform="${rot.trim()}"` : ''}>${nail}<g transform="scale(${+(ITEM_SCALE * z).toFixed(3)})${flip}">${k.draw(ctx)}</g></g></g>`;
 }
 
 export function renderItems(scene: Scene): string {
@@ -78,7 +80,9 @@ export function ambienceFor(round: number): Ambience {
 }
 
 /** Furniture, walls and floor. Static within a round. */
-export function renderRoom(amb: Ambience): string {
+export function renderRoom(amb: Ambience, room: RoomId = 'living'): string {
+  if (room === 'kitchen') return renderKitchen(amb);
+  if (room === 'bedroom') return renderBedroom(amb);
   const stars = amb.dark > 0.2
     ? [[470, 100], [520, 130], [610, 95], [660, 150], [560, 180], [490, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#fff8dc"/>`).join('') + `<circle cx="640" cy="120" r="12" fill="#fbf1cf"/><circle cx="646" cy="116" r="11" fill="${amb.sky[0]}"/>`
     : `<g fill="#ffffff" fill-opacity="0.75"><ellipse cx="500" cy="140" rx="34" ry="10"/><ellipse cx="520" cy="132" rx="20" ry="10"/><ellipse cx="640" cy="200" rx="26" ry="8"/></g>`;
@@ -153,7 +157,7 @@ export function renderLighting(amb: Ambience, scene: Scene): string {
       const s = slotById(i.slot);
       const k = kindById(i.kind);
       const r = i.kind.includes('lamp') ? 150 : 50;
-      return `<circle cx="${s.x}" cy="${s.y - kh(k) * 0.75}" r="${r}" fill="url(#lampglow)"/>`;
+      return `<circle cx="${s.x}" cy="${s.y - kh(k) * (i.size ?? 1) * 0.75}" r="${r}" fill="url(#lampglow)"/>`;
     })
     .join('');
   return `<rect y="-800" width="1000" height="2400" fill="#1a1030" opacity="${amb.dark}" pointer-events="none"/>${halos}`;

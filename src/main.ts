@@ -7,8 +7,9 @@ import { COLOR_NAMES } from './palette';
 import { ambienceFor, drawCtx, renderItems, renderLighting, renderRoom } from './render';
 import { makeRng, randomSeed } from './rng';
 import { generateScene, type Box, type Scene } from './room';
+import { ROOM_NAMES } from './layout';
 import {
-  CHANGE_TYPES, LIFE_BACK_EVERY, MAX_LIVES, MUTE_KEY, START_LIVES, WRONG_TAP_PENALTY_MS,
+  CHANGE_TYPES, NEW_TRICKS, roomFor, LIFE_BACK_EVERY, MAX_LIVES, MUTE_KEY, START_LIVES, WRONG_TAP_PENALTY_MS,
   difficulty, isNewBest, loadBest, roundScore, saveBest, type Best, type ChangeType, type Difficulty,
 } from './scoring';
 
@@ -219,7 +220,7 @@ function titleScreen() {
       <li>The room <b>blinks</b>. One thing has changed: moved, gone, new, recolored, swapped or turned.</li>
       <li><b>Tap the change.</b> A wrong tap costs 3 seconds. Run out of time and you lose one of three hearts.</li>
     </ol>
-    <p class="small title-extra">Later rooms are fuller, faster and subtler, with two or three changes at once.</p>
+    <p class="small title-extra">Later rounds move to the kitchen and the bedroom, with new tricks and up to three changes at once.</p>
     <button class="btn primary" data-act="start">Start</button>
     ${best ? `<p class="small">Best: ${best.score.toLocaleString()} points (round ${best.round})</p>` : ''}
   `);
@@ -243,7 +244,7 @@ async function nextRound() {
   S.round++;
   S.diff = difficulty(S.round);
   const rng = makeRng(Math.floor(gameRng.next() * 2 ** 31));
-  S.before = generateScene(rng, S.diff.itemCount, S.diff.closedSurfaces);
+  S.before = generateScene(rng, S.diff.itemCount, S.diff.closedSurfaces, S.diff.room);
   const res = generateChanges(S.before, rng, S.diff, forcedType);
   S.after = res.after;
   S.changes = res.changes;
@@ -251,13 +252,17 @@ async function nextRound() {
   S.peeks = 0;
   S.perfect = true;
   gMarks.innerHTML = '';
-  gBg.innerHTML = renderRoom(ambienceFor(S.round));
+  gBg.innerHTML = renderRoom(ambienceFor(S.round), S.diff.room);
   showScene('before');
   drawHud();
   peekBtn.disabled = true;
   S.phase = 'memorize';
   const n = S.changes.length;
-  setStatus(`<b>Round ${S.round}.</b> Memorize the room${n > 1 ? ` — <b>${n} things</b> will change` : ''}.`);
+  const newRoom = S.round === startRound || roomFor(S.round - 1) !== S.diff.room;
+  const trick = CHANGE_TYPES.map((t) => NEW_TRICKS[t]).find((t) => t && t.round === S.round);
+  setStatus(`<b>Round ${S.round}${newRoom ? ` · ${ROOM_NAMES[S.diff.room].replace('The ', 'the ')}` : ''}.</b> ` +
+    (trick ? `New: ${trick.text}. ` : '') +
+    `Memorize the room${n > 1 ? ` — <b>${n} things</b> will change` : ''}.`);
 
   let studied = 0;
   let last = performance.now();
@@ -388,7 +393,7 @@ function changeList(cs: Change[], cls = ''): string {
 }
 
 function label(t: ChangeType): string {
-  return { moved: 'Moved', removed: 'Gone', added: 'New', color: 'Color', pattern: 'Pattern', swapped: 'Swapped', rotated: 'Turned' }[t];
+  return { moved: 'Moved', removed: 'Gone', added: 'New', color: 'Color', pattern: 'Pattern', swapped: 'Swapped', rotated: 'Turned', traded: 'Traded', resized: 'Size' }[t];
 }
 
 async function roundWon() {

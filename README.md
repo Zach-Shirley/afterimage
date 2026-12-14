@@ -2,7 +2,7 @@
 
 **Play it: https://afterimage-room.vercel.app**
 
-**Status: Playable v1.0.** The full game loop, all seven kinds of change, scoring, a saved high score, generated lounge music and sound effects all work. Only early play-testing so far.
+**Status: Playable v1.0.** The full game loop, three rooms, nine kinds of change, scoring, a saved high score, generated lounge music and sound effects all work. Only early play-testing so far.
 
 Afterimage is a change-blindness game set in one cozy living room. You study the room for a few seconds. It blinks. When it opens its eyes again, something is different: a lamp has moved, a mug has changed colour, a book is gone or a new plant has appeared. Tap the change.
 
@@ -19,7 +19,11 @@ It sounds easy. It isn't: your brain keeps much less of a scene than it feels li
 
 You have three hearts. Every fifth room cleared gives one back (up to three). Press **M**, or use the speaker button, to mute.
 
-### The seven kinds of change
+### Three rooms
+
+Rounds 1–4 are in the living room, 5–8 in the kitchen, 9–12 in the bedroom, then the rooms come round again. Each room has its own furniture and spots, and a few things of its own: pans, jars, a utensil rail with ladles and tea towels in the kitchen; soft toys, a folded sweater and perfume in the bedroom. The game names the room when you arrive.
+
+### The nine kinds of change
 
 | Change | Example |
 | --- | --- |
@@ -30,6 +34,10 @@ You have three hearts. Every fifth room cleared gives one back (up to three). Pr
 | Pattern | The pouf went from plain to zigzag (or a picture shows different art) |
 | Swapped | The mug became a teacup, in the same colour |
 | Turned | The teapot now faces the other way, or a picture hangs crooked |
+| Traded | The cactus and the lantern traded places (from round 5) |
+| Size | The small picture shrank, or the kettle got bigger (from round 9) |
+
+The last two arrive with the kitchen and the bedroom, and the game says so the first time.
 
 ### Scoring
 
@@ -56,7 +64,7 @@ Early rounds lean towards moved, gone and new items. Later rounds lean towards c
 ## How it works
 
 - **The room** (`src/layout.ts`) is one fixed living room with 39 slots on 8 surfaces: a four-shelf bookcase, a little wall shelf, the window sill, four couch cushions, three wall spots, a side table (top, second top spot and lower shelf), a coffee table and five floor spots. Each slot has a size budget and a list of item categories that make sense there. Slot footprints never overlap, so items never overlap.
-- **The catalog** (`src/catalog.ts`) holds 56 hand-drawn SVG item kinds: mugs, teacups, candles, lanterns, vases, plants, books, magazines, remotes, glasses, bowls, figurines, clocks, teapots, radios, cameras, a globe, pillows, framed pictures (five artworks), mirrors, wall hangings, a guitar, floor lamps, baskets, poufs, slippers and more. They come in 20 named colours and up to five patterns, so rooms don't repeat.
+- **The catalog** (`src/catalog.ts`) holds 73 hand-drawn SVG item kinds: mugs, teacups, candles, lanterns, vases, plants, books, magazines, remotes, glasses, bowls, figurines, clocks, teapots, radios, cameras, a globe, pillows, framed pictures (five artworks), mirrors, wall hangings, a guitar, floor lamps, baskets, poufs, slippers and more. They come in 20 named colours and up to five patterns, so rooms don't repeat.
 - **Change generation** (`src/changes.ts`) picks a change type by difficulty weight and applies it to a copy of the room. Fairness rules decide what counts as visible: a minimum item size (scaled by how much of the item the colour or pattern actually covers), a minimum CIE76 colour difference, a minimum move distance, and a minimum tilt of 9°. Multiple changes never touch the same item or slot.
 - **Hit-testing** (`src/hit.ts`) works in SVG coordinates. A tap inside a target (plus a small pad) counts. A near miss within about 22 screen pixels also counts, unless it landed squarely on a different, unchanged item. So phones get as much forgiveness as desktops.
 - **Music and sound** (`src/audio.ts`) are synthesised live with the Web Audio API: no audio files at all.
@@ -76,10 +84,10 @@ Handy URL options for testing: `?seed=12` fixes the random rooms, `?round=8` sta
 
 ## Verification
 
-**Automated (Vitest, 20 tests, `npm test`):**
+**Automated (Vitest, 23 tests, `npm test`):**
 - Catalog and layout: at least 50 unique kinds, every slot holds several kinds, every kind fits somewhere, no two slot footprints overlap, and every allowed colour, pattern and flip renders differently.
 - Room generation: 300 seeded rooms across difficulties are valid (no shared slots, sizes fit, pattern and flip rules, at most two of a kind, no floor items in early rounds), deterministic per seed, varied across seeds, and always leave free slots.
-- Change generation: every change type forced at rounds 1, 4, 8, 15 and 25 over 40 seeds. Only the changed items differ, each change has the right shape (a move keeps everything but the slot, a recolour keeps everything but the colour, and so on), passes the visibility rules and renders differently. Late rounds produce three independent changes, a run mixes all seven types, and colour changes get measurably subtler.
+- Change generation: every change type forced at rounds 1, 4, 8, 15 and 25 in each of the three rooms (40 seeds in the living room, 20 in the others). Only the changed items differ, each change has the right shape (a move keeps everything but the slot, a recolour keeps everything but the colour, and so on), passes the visibility rules and renders differently. Late rounds produce three independent changes, a run mixes all nine types, trades only from round 5 and resizing only from round 9, and colour changes get measurably subtler.
 - Hit-testing: taps at every target's centre find it, both ends of a move count, taps on unchanged items miss, near misses count within tolerance, and the closest change wins.
 - Scoring and difficulty: the curve is monotonic, plus points, time bonus, streak and peek maths, and high-score save/load with broken or blocked storage.
 

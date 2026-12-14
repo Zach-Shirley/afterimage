@@ -1,11 +1,23 @@
 /** Difficulty curve and scoring. Pure functions, so tests can pin them down. */
-import type { Surface } from './layout';
+import type { RoomId, Surface } from './layout';
 
-export type ChangeType = 'moved' | 'removed' | 'added' | 'color' | 'pattern' | 'swapped' | 'rotated';
-export const CHANGE_TYPES: readonly ChangeType[] = ['moved', 'removed', 'added', 'color', 'pattern', 'swapped', 'rotated'];
+export type ChangeType = 'moved' | 'removed' | 'added' | 'color' | 'pattern' | 'swapped' | 'rotated' | 'traded' | 'resized';
+export const CHANGE_TYPES: readonly ChangeType[] = ['moved', 'removed', 'added', 'color', 'pattern', 'swapped', 'rotated', 'traded', 'resized'];
+
+/** Rounds where a new kind of change first turns up, and how to say it. */
+export const NEW_TRICKS: Partial<Record<ChangeType, { round: number; text: string }>> = {
+  traded: { round: 5, text: 'two things can now <b>trade places</b>' },
+  resized: { round: 9, text: 'things can now <b>grow or shrink</b>' },
+};
+
+/** Four rounds in each room: living room, kitchen, bedroom, then round again. */
+export function roomFor(round: number): RoomId {
+  return (['living', 'kitchen', 'bedroom'] as const)[Math.floor((Math.max(1, round) - 1) / 4) % 3];
+}
 
 export interface Difficulty {
   round: number;
+  room: RoomId;
   /** 0 at round 1, 1 at round 15 and beyond */
   d: number;
   /** objects in the room: 5 in round 1, about +1.5 a round, capped at 30 */
@@ -40,6 +52,7 @@ export function difficulty(round: number): Difficulty {
   const changeCount = r >= 13 ? 3 : r >= 7 ? 2 : 1;
   return {
     round: r,
+    room: roomFor(r),
     d,
     itemCount: Math.min(30, 5 + Math.round((r - 1) * 1.5)),
     closedSurfaces: r < FLOOR_OPENS_AT ? ['floor'] : [],
@@ -58,6 +71,8 @@ export function difficulty(round: number): Difficulty {
       pattern: lerp(1, 1.6, d),
       swapped: lerp(0.5, 2.2, d),
       rotated: r < 3 ? 0 : lerp(0.6, 1.6, d),
+      traded: r < 5 ? 0 : lerp(1.2, 1.8, d),
+      resized: r < 9 ? 0 : lerp(1.2, 1.4, d),
     },
   };
 }

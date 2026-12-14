@@ -1,4 +1,4 @@
-import type { Category } from './layout';
+import type { Category, RoomId } from './layout';
 
 /**
  * Everything an item can be. Each kind draws itself in local coordinates with the
@@ -35,6 +35,8 @@ export interface Kind {
   flip?: boolean;
   /** can tilt on its pivot as a "rotated" change */
   tilt?: boolean;
+  /** only these rooms (default: any room with a slot that takes it) */
+  rooms?: RoomId[];
   draw(c: DrawCtx): string;
 }
 
@@ -152,7 +154,7 @@ export const KINDS: Kind[] = [
   // ---------- flat things ----------
   { id: 'magazine', name: 'magazine', cats: ['flat'], w: 58, h: 12, family: 'flatthing', recolor: true,
     draw: (c) => `<path d="M-25 -12 h50 l4 10 h-58z" fill="${c.F}"/><path d="M-29 -2 h58 v2 h-58z" fill="#efe6d4"/><path d="M-16 -9 h18" stroke="#fff8ea" stroke-width="2"/>` },
-  { id: 'remote', name: 'TV remote', cats: ['flat'], w: 48, h: 10, family: 'flatthing', recolor: false, flip: true,
+  { id: 'remote', name: 'TV remote', cats: ['flat'], rooms: ['living'], w: 48, h: 10, family: 'flatthing', recolor: false, flip: true,
     draw: () => `<rect x="-24" y="-9" width="48" height="9" rx="4" fill="#3a3a40"/><circle cx="-15" cy="-5" r="2.4" fill="#d9534f" stroke="none"/><path d="M-6 -5 h3 M2 -5 h3 M10 -5 h3" stroke="#bcbcc4" stroke-width="2"/>` },
   { id: 'glasses', name: 'pair of glasses', cats: ['flat'], w: 42, h: 14, family: 'flatthing', recolor: true,
     draw: (c) => `<g fill="#e8f2f5" fill-opacity="0.6" stroke="${c.c}" stroke-width="3"><ellipse cx="-10" cy="-7" rx="9" ry="6"/><ellipse cx="10" cy="-7" rx="9" ry="6"/></g><path d="M-2 -8 q2 -2 4 0" stroke="${c.c}" stroke-width="2.4" fill="none"/>` },
@@ -184,14 +186,14 @@ export const KINDS: Kind[] = [
     draw: (c) => `<path d="M-10 -20 l-16 -16 l-2 3 l14 16z" fill="${c.F}"/><ellipse cx="-27" cy="-35" rx="3" ry="5" fill="${c.dk}" transform="rotate(-45 -27 -35)"/><path d="M-4 -30 a12 10 0 0 1 24 0" fill="none" stroke="${c.dk}" stroke-width="3.4"/><path d="M-12 0 v-28 h30 v28z" fill="${c.F}"/>` },
   { id: 'radio', name: 'retro radio', cats: ['small'], w: 58, h: 40, family: 'kettle', recolor: true, flip: true,
     draw: (c) => `<path d="M14 -34 l10 -6" stroke="${INK}" stroke-width="1.6"/><rect x="-28" y="-34" width="56" height="34" rx="6" fill="${c.F}"/><circle cx="-11" cy="-17" r="10" fill="#efe3c8"/><path d="M-18 -20 h14 M-18 -14 h14" stroke="${c.dk}" stroke-width="1.4"/><circle cx="14" cy="-22" r="4" fill="${c.dk}"/><circle cx="14" cy="-10" r="3" fill="${c.dk}"/>` },
-  { id: 'camera', name: 'film camera', cats: ['small'], w: 46, h: 32, family: 'kettle', recolor: true, flip: true,
+  { id: 'camera', name: 'film camera', cats: ['small'], rooms: ['living', 'bedroom'], w: 46, h: 32, family: 'kettle', recolor: true, flip: true,
     draw: (c) => `<rect x="-14" y="-32" width="10" height="5" fill="#3a3a40"/><rect x="-22" y="-27" width="44" height="27" rx="4" fill="${c.F}"/><rect x="-22" y="-20" width="44" height="12" fill="#3a3a40"/><circle cx="4" cy="-14" r="10" fill="#2f2f36"/><circle cx="4" cy="-14" r="5" fill="#6f8fa8"/><circle cx="-15" cy="-23" r="2" fill="#f2efe6" stroke="none"/>` },
   // ---------- curios ----------
   { id: 'photo-frame', name: 'standing photo frame', cats: ['small'], w: 38, h: 46, family: 'curio', recolor: true, tilt: true, patterns: ARTWORKS, art: true,
     draw: (c) => frame(c, 36, 46, 5) },
-  { id: 'globe', name: 'globe', cats: ['small'], w: 40, h: 54, family: 'curio', recolor: false,
+  { id: 'globe', name: 'globe', cats: ['small'], rooms: ['living', 'bedroom'], w: 40, h: 54, family: 'curio', recolor: false,
     draw: () => `<path d="M-12 0 h24 l-4 -4 h-16z" fill="${WOOD}"/><path d="M0 -4 v-6" stroke="${WOOD}" stroke-width="3"/><path d="M-16 -46 a18 18 0 0 0 20 34" fill="none" stroke="${WOOD}" stroke-width="2.4"/><circle cx="0" cy="-30" r="16" fill="#7fb2cf"/><path d="M-10 -40 q6 -2 8 4 q-4 6 -10 2z M2 -30 q8 -4 10 4 q-2 8 -8 8 q-4 -6 -2 -12z" fill="#8fb069" stroke="none"/>` },
-  { id: 'yarn', name: 'ball of yarn', cats: ['small', 'floor'], w: 32, h: 26, family: 'craft', recolor: true,
+  { id: 'yarn', name: 'ball of yarn', cats: ['small', 'floor'], rooms: ['living', 'bedroom'], w: 32, h: 26, family: 'craft', recolor: true,
     draw: (c) => `<path d="M-4 -26 l14 24 M6 -26 l-14 24" stroke="${WOOD}" stroke-width="2.4"/><circle cx="0" cy="-12" r="12" fill="${c.F}"/><path d="M-10 -18 q10 6 20 0 M-12 -11 q12 6 24 0 M-9 -4 q9 4 18 0 M-4 -23 q-4 10 0 22" stroke="${c.dk}" stroke-width="1.3" fill="none"/>` },
   // ---------- lamps ----------
   { id: 'table-lamp', name: 'table lamp', cats: ['lamp'], w: 54, h: 100, family: 'lamp', recolor: true, patterns: FABRIC,
@@ -231,12 +233,50 @@ export const KINDS: Kind[] = [
     draw: (c) => `<g transform="scale(0.89)"><path d="M0 -120 v116" stroke="#3a3a40" stroke-width="4"/><ellipse cx="0" cy="-3" rx="20" ry="4" fill="#3a3a40"/><path d="M-18 -164 h36 l12 44 h-60z" fill="${c.F}"/></g>` },
   { id: 'basket', name: 'woven basket', cats: ['floor'], w: 68, h: 52, family: 'floorsoft', recolor: true, patterns: ['solid', 'stripes'],
     draw: (c) => `<path d="M-14 -44 a14 10 0 0 1 28 0" fill="none" stroke="${c.dk}" stroke-width="3"/><path d="M-32 -40 h64 l-6 40 h-52z" fill="${c.F}"/><path d="M-30 -28 h60 M-28 -16 h56" stroke="${c.dk}" stroke-width="1.2" stroke-opacity="0.6"/>` },
-  { id: 'pouf', name: 'pouf', cats: ['floor'], w: 72, h: 46, family: 'floorsoft', recolor: true, patterns: FABRIC,
+  { id: 'pouf', name: 'pouf', cats: ['floor'], rooms: ['living', 'bedroom'], w: 72, h: 46, family: 'floorsoft', recolor: true, patterns: FABRIC,
     draw: (c) => `<g transform="scale(0.947 1)"><path d="M-36 -36 q36 -16 72 0 v30 q-36 12 -72 0z" fill="${c.F}"/><ellipse cx="0" cy="-37" rx="36" ry="9" fill="${c.lt}"/></g>` },
-  { id: 'floor-books', name: 'pile of books', cats: ['floor'], w: 58, h: 54, family: 'floorsoft', recolor: true,
+  { id: 'floor-books', name: 'pile of books', cats: ['floor'], rooms: ['living', 'bedroom'], w: 58, h: 54, family: 'floorsoft', recolor: true,
     draw: (c) => [0, 1, 2, 3, 4].map((i) => `<rect x="${-27 + (i % 2) * 3 - (i === 3 ? 2 : 0)}" y="${-11 * (i + 1)}" width="${52 - i * 2}" height="10" rx="1.5" fill="${i === 2 ? c.F : spine(c.v, 20 + i)}"/>`).join('') },
-  { id: 'slippers', name: 'pair of slippers', cats: ['floor'], w: 62, h: 18, family: 'floorsmall', recolor: true,
+  { id: 'slippers', name: 'pair of slippers', cats: ['floor'], rooms: ['living', 'bedroom'], w: 62, h: 18, family: 'floorsmall', recolor: true,
     draw: (c) => `<path d="M-30 -2 q0 -12 14 -12 h12 q4 0 4 6 v6 q0 2 -4 2h-24 q-2 0 -2 -2z" fill="${c.F}"/><path d="M2 -2 q0 -14 14 -14 h12 q4 0 4 7 v7 q0 2 -4 2 h-24 q-2 0 -2 -2z" fill="${c.F}"/><path d="M-26 -8 h14 M6 -9 h14" stroke="${c.lt}" stroke-width="3"/>` },
+  // ---------- kitchen ----------
+  { id: 'saucepan', name: 'saucepan', cats: ['kitchen'], rooms: ['kitchen'], w: 60, h: 30, family: 'cookware', recolor: true, flip: true,
+    draw: (c) => `<path d="M14 -20 h15" stroke="${c.dk}" stroke-width="5"/><rect x="-28" y="-24" width="42" height="24" rx="4" fill="${c.F}"/><rect x="-30" y="-28" width="46" height="5" rx="2" fill="${c.dk}"/>` },
+  { id: 'stove-kettle', name: 'kettle', cats: ['kitchen'], rooms: ['kitchen'], w: 48, h: 46, family: 'cookware', recolor: true, flip: true,
+    draw: (c) => `<path d="M-14 -20 l-10 -12 l3 -3 l12 10z" fill="${c.F}"/><path d="M-12 -34 q12 -16 24 0" fill="none" stroke="${INK}" stroke-width="3"/><path d="M-18 0 q-2 -26 18 -30 q20 4 18 30z" fill="${c.F}"/><circle cx="0" cy="-31" r="3" fill="${c.dk}"/>` },
+  { id: 'storage-jar', name: 'storage jar', cats: ['kitchen'], rooms: ['kitchen'], w: 32, h: 48, family: 'jar', recolor: true,
+    draw: (c) => `<rect x="-14" y="-38" width="28" height="38" rx="4" fill="#eef4f2" fill-opacity="0.85"/><rect x="-11" y="-22" width="22" height="19" rx="2" fill="#c99a5b" stroke="none"/><path d="M-8 -16 h3 M2 -12 h3 M-3 -8 h3" stroke="#8a5a34" stroke-width="2"/><rect x="-15" y="-47" width="30" height="9" rx="2" fill="${c.F}"/>` },
+  { id: 'utensil-crock', name: 'utensil crock', cats: ['kitchen'], rooms: ['kitchen'], w: 34, h: 60, family: 'jar', recolor: true, patterns: CERAMIC,
+    draw: (c) => `<path d="M-6 -34 l-5 -18 M2 -34 v-22 M8 -34 l5 -17" stroke="${WOOD}" stroke-width="3.2"/><ellipse cx="-11" cy="-54" rx="4" ry="6" fill="${WOOD}"/><path d="M10 -52 l6 -6 M13 -51 l6 -5" stroke="#8b9096" stroke-width="2"/><rect x="-14" y="-34" width="28" height="34" rx="4" fill="${c.F}"/>` },
+  { id: 'pepper-mill', name: 'pepper mill', cats: ['kitchen'], rooms: ['kitchen'], w: 18, h: 48, family: 'jar', recolor: true,
+    draw: (c) => `<circle cx="0" cy="-45" r="3" fill="${c.dk}"/><path d="M-7 0 h14 l-1 -18 q4 -4 2 -10 l-2 -14 h-12 l-2 14 q-2 6 2 10z" fill="${c.F}"/>` },
+  { id: 'oil-bottle', name: 'bottle of oil', cats: ['kitchen'], rooms: ['kitchen'], w: 22, h: 58, family: 'jar', recolor: true,
+    draw: (c) => `<rect x="-3" y="-58" width="6" height="5" fill="#a87650"/><path d="M-4 -53 h8 v6 l6 10 v37 h-20 v-37 l6 -10z" fill="#d8bf5a" fill-opacity="0.85"/><rect x="-10" y="-30" width="20" height="16" fill="${c.F}"/>` },
+  { id: 'cutting-board', name: 'cutting board', cats: ['kitchen'], rooms: ['kitchen'], w: 44, h: 56, family: 'board', recolor: false,
+    draw: () => `<path d="M-6 -46 v-6 q6 -5 12 0 v6" fill="#c99a6e"/><circle cx="0" cy="-50" r="2" fill="${INK}" stroke="none"/><path d="M-20 0 v-40 q0 -6 6 -6 h28 q6 0 6 6 v40z" fill="#c99a6e"/><path d="M-12 -34 q8 4 2 14 M6 -30 q-4 10 4 18" stroke="#a8784e" stroke-width="1.2" fill="none"/>` },
+  { id: 'ladle', name: 'ladle', cats: ['hook'], rooms: ['kitchen'], w: 24, h: 70, family: 'utensil', recolor: true, tilt: true,
+    draw: (c) => `<rect x="-2.5" y="-70" width="5" height="58" rx="2" fill="${c.F}"/><path d="M-11 -13 q0 13 11 13 q11 0 11 -13z" fill="#c9ccd0"/>` },
+  { id: 'whisk', name: 'whisk', cats: ['hook'], rooms: ['kitchen'], w: 24, h: 70, family: 'utensil', recolor: true, tilt: true,
+    draw: (c) => `<path d="M-1 -44 q-11 22 1 44 q12 -22 -1 -44 M0 -44 q-5 22 0 44 q5 -22 0 -44" fill="none" stroke="#8b9096" stroke-width="1.6"/><rect x="-3.5" y="-70" width="7" height="28" rx="3" fill="${c.F}"/>` },
+  { id: 'spatula', name: 'spatula', cats: ['hook'], rooms: ['kitchen'], w: 22, h: 70, family: 'utensil', recolor: true, tilt: true,
+    draw: (c) => `<rect x="-2.5" y="-70" width="5" height="44" rx="2" fill="${c.F}"/><rect x="-10" y="-28" width="20" height="28" rx="3" fill="#3a3a40"/><path d="M-4 -22 v16 M0 -22 v16 M4 -22 v16" stroke="#6a6a72" stroke-width="1.2"/>` },
+  { id: 'tea-towel', name: 'tea towel', cats: ['hook'], rooms: ['kitchen'], w: 40, h: 70, family: 'cloth', recolor: true, patterns: FABRIC,
+    draw: (c) => `<path d="M-4 -66 q4 -6 8 0" fill="none"/><path d="M-18 -66 h36 v62 q-18 6 -36 0z" fill="${c.F}"/><path d="M-18 -14 h36" stroke="${c.dk}" stroke-width="3"/>` },
+  { id: 'oven-mitt', name: 'oven mitt', cats: ['hook'], rooms: ['kitchen'], w: 38, h: 70, family: 'cloth', recolor: true, patterns: FABRIC, flip: true,
+    draw: (c) => `<path d="M-14 -60 q0 -10 10 -10 h6 q10 0 10 10 v14 q6 -6 10 0 q2 6 -6 12 l-4 4 v26 h-26z" fill="${c.F}"/><rect x="-16" y="-10" width="30" height="10" rx="2" fill="${c.lt}"/>` },
+  { id: 'pet-bowl', name: 'pet bowl', cats: ['floor'], rooms: ['kitchen'], w: 50, h: 20, family: 'floorsmall', recolor: true,
+    draw: (c) => `<path d="M-24 -14 h48 l-5 14 h-38z" fill="${c.F}"/><ellipse cx="0" cy="-14" rx="24" ry="4" fill="${c.dk}"/><ellipse cx="0" cy="-15" rx="18" ry="2.5" fill="#b07a4a" stroke="none"/>` },
+  { id: 'veg-crate', name: 'crate of vegetables', cats: ['floor'], rooms: ['kitchen'], w: 64, h: 42, family: 'floorsoft', recolor: false,
+    draw: () => `<circle cx="-16" cy="-28" r="9" fill="#d9583f"/><circle cx="0" cy="-30" r="9" fill="#e6a33b"/><path d="M12 -26 q4 -16 14 -14 q-2 10 -14 14z" fill="#6f9a4c"/><circle cx="16" cy="-26" r="8" fill="#d9583f"/><rect x="-31" y="-26" width="62" height="26" rx="2" fill="#c99a6e"/><path d="M-31 -14 h62" stroke="#a8784e" stroke-width="1.5"/>` },
+  // ---------- bedroom ----------
+  { id: 'teddy', name: 'teddy bear', cats: ['plush'], rooms: ['bedroom'], w: 44, h: 50, family: 'plush', recolor: true, flip: true,
+    draw: (c) => `<circle cx="-9" cy="-44" r="5" fill="${c.F}"/><circle cx="9" cy="-44" r="5" fill="${c.F}"/><ellipse cx="0" cy="-14" rx="16" ry="14" fill="${c.F}"/><circle cx="-16" cy="-5" r="6" fill="${c.F}"/><circle cx="16" cy="-5" r="6" fill="${c.F}"/><circle cx="0" cy="-34" r="12" fill="${c.F}"/><ellipse cx="2" cy="-31" rx="5" ry="3.5" fill="${c.lt}"/><circle cx="-4" cy="-37" r="1.4" fill="${INK}" stroke="none"/><circle cx="5" cy="-37" r="1.4" fill="${INK}" stroke="none"/><path d="M-12 -23 l-7 -4 v8z M-12 -23 l7 -4 v8z" fill="${c.acc}"/>` },
+  { id: 'bunny', name: 'toy rabbit', cats: ['plush'], rooms: ['bedroom'], w: 36, h: 58, family: 'plush', recolor: true, flip: true,
+    draw: (c) => `<ellipse cx="-6" cy="-46" rx="4" ry="11" fill="${c.F}"/><path d="M4 -38 q2 -14 12 -16 q-1 9 -8 17z" fill="${c.F}"/><ellipse cx="0" cy="-12" rx="14" ry="12" fill="${c.F}"/><circle cx="0" cy="-30" r="10" fill="${c.F}"/><circle cx="-3" cy="-31" r="1.3" fill="${INK}" stroke="none"/><circle cx="4" cy="-31" r="1.3" fill="${INK}" stroke="none"/><circle cx="12" cy="-6" r="4" fill="${c.lt}"/>` },
+  { id: 'sweater', name: 'folded sweater', cats: ['plush'], rooms: ['bedroom'], w: 58, h: 26, family: 'plush', recolor: true, patterns: FABRIC,
+    draw: (c) => `<rect x="-28" y="-24" width="56" height="24" rx="5" fill="${c.F}"/><path d="M-28 -12 h56" stroke="${c.dk}"/><path d="M-10 -24 q10 8 20 0" fill="none" stroke="${c.dk}"/>` },
+  { id: 'perfume', name: 'perfume bottle', cats: ['small'], rooms: ['bedroom'], w: 24, h: 40, family: 'toiletry', recolor: true,
+    draw: (c) => `<rect x="-4" y="-32" width="8" height="6" fill="#d8c08a"/><rect x="-6" y="-40" width="12" height="8" rx="2" fill="${c.dk}"/><rect x="-11" y="-26" width="22" height="26" rx="6" fill="${c.F}" fill-opacity="0.85"/><path d="M-6 -20 v12" stroke="#ffffff" stroke-width="2" stroke-opacity="0.7"/>` },
 ];
 
 export const KIND_BY_ID: ReadonlyMap<string, Kind> = new Map(KINDS.map((k) => [k.id, k]));
